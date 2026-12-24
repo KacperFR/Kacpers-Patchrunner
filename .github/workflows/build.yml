@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
-      LLVM_CONFIG: llvm-config-18
+      LLVM_CONFIG: /usr/bin/llvm-config-18
 
     steps:
       - name: Checkout repository

@@ -96,13 +96,13 @@ sudo chown -R "$(id -u):$(id -g)" /opt/ps5-payload-sdk
 
 # 2. Overlay ps5-payload-dev/sdk HEAD compiled with clang-18 / lld-18
 git clone --depth=1 https://github.com/ps5-payload-dev/sdk.git /tmp/ps5-sdk-src
-make -C /tmp/ps5-sdk-src install DESTDIR=/opt/ps5-payload-sdk LLVM_CONFIG=llvm-config-18
+make -C /tmp/ps5-sdk-src install DESTDIR=/opt/ps5-payload-sdk LLVM_CONFIG=/usr/bin/llvm-config-18
 
 # 3. Verify crt1.o (__kernel_init should be ~3830 bytes, NOT 2920)
 readelf -s /opt/ps5-payload-sdk/target/lib/crt1.o | grep __kernel_init
 
 # 4. Build CheatRunner.elf
-make -j"$(nproc)" PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk LLVM_CONFIG=llvm-config-18
+make -j"$(nproc)" PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk LLVM_CONFIG=/usr/bin/llvm-config-18
 ```
 
 Output: `build-make/CheatRunner.elf`.
