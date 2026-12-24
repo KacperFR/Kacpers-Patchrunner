@@ -4430,6 +4430,14 @@ handle_api_cheats_disable_all(int fd, const char *query) {
   http_send_json(fd, 200, body_buf);
 }
 
+const unsigned char *
+cr_get_icon_png(size_t *out_len) {
+  if (out_len) {
+    *out_len = sizeof(g_cheatrunner_png);
+  }
+  return g_cheatrunner_png;
+}
+
 void
 http_send_png_asset(int fd) {
   char header[256];

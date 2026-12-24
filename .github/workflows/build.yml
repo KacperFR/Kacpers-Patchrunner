@@ -99,6 +99,7 @@ jobs:
             ### Build Details
             - Built against `ps5-payload-dev/sdk` HEAD (includes `0x1423` kernel offsets and `KERNEL_OFFSET_VMSPACE_VM_PMAP = 0x2e8`).
             - `crt1.o` compiled from SDK source with **clang-18 / lld-18** (per [0iy/ps5-14.23-build-guide](https://github.com/0iy/ps5-14.23-build-guide)) to avoid the `clang-22` silent pre-`main()` crash on 14.23.
+            - Auto-registers a native PS5 **Media tab** WebApp tile (`KPRN00001` — **Kacpers Patchrunner**) that opens `http://127.0.0.1:9999/` directly in the PS5 browser.
             - Tested on PS5 firmware **14.23** with [ElNino](https://github.com/BreadJS/elnino) + `elfldr`.
 
             ### Usage

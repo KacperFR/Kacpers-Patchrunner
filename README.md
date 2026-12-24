@@ -23,6 +23,7 @@
 - **Built against `ps5-payload-dev/sdk` HEAD**, which adds full `0x1423` (14.00–14.42) kernel offsets (`KERNEL_ADDRESS_ALLPROC`, `KERNEL_ADDRESS_ROOTVNODE`, `KERNEL_OFFSET_VMSPACE_P_ROOT = 0x1d0`, `KERNEL_OFFSET_VMSPACE_VM_PMAP = 0x2e8`) used by CheatRunner's CR3 page-table walker (`src/cr_mdbg.c`), privilege bootstrap (`src/jb.c`), and SceShellUI injector (`src/elfldr.c`).
 - **`crt1.o` compiled from SDK source with `clang-18` / `lld-18`** (following [0iy/ps5-14.23-build-guide](https://github.com/0iy/ps5-14.23-build-guide)), avoiding the silent pre-`main()` crash on 14.23 caused by the `clang-22` `crt1.o` shipped in the SDK v0.50 release ZIP. Both `CheatRunner.elf` and the embedded `cr_getdata_payload.elf` link against this source-built `crt1.o`.
 - **Clean CI build** via GitHub Actions (`ubuntu-24.04`) with automated `__kernel_init` verification and GitHub Release packaging, plus a `Makefile` guard so clean builds use the committed pre-generated `src/dashboard_*.inc` assets without requiring omitted generator scripts.
+- **Native PS5 Media tab shortcut (`KPRN00001`)**: Automatically registers a **Kacpers Patchrunner** WebApp tile (`applicationCategoryType: 65536`) in the PS5 **Media** tab that opens `http://127.0.0.1:9999/` directly in the PS5 browser (no PKG file needed; respects `tile_autoinstall_enabled` and `http_port` in `config.ini`).
 - Compatible with the **[ElNino](https://github.com/BreadJS/elnino)** WebKit jailbreak chain (`14.00–14.23`) and `elfldr`.
 
 ---
@@ -49,7 +50,7 @@
 
 1. Download `CheatRunner.elf` from the [latest release](https://github.com/KacperFR/Kacpers-Patchrunner/releases/latest).
 2. Send `CheatRunner.elf` to your PS5's ELF loader (`<PS5-IP>:9021`).
-3. Open the dashboard in any browser on your LAN:
+3. Open **Kacpers Patchrunner** from the PS5 **Media** tab (auto-registered on first launch), or open the dashboard from any browser on your LAN:
 
    ```text
    http://<PS5-IP>:9999
