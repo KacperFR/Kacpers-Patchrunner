@@ -60,7 +60,7 @@ jobs:
           CRT1="$PS5_PAYLOAD_SDK/target/lib/crt1.o"
           readelf -s "$CRT1" | grep __kernel_init
           readelf -p .comment "$CRT1" || true
-          SIZE=$(readelf -s "$CRT1" | awk '/__kernel_init/{print $3; exit}')
+          SIZE=$(readelf -sW "$CRT1" | awk '$4 == "FUNC" && $8 == "__kernel_init" {print $3; exit}')
           echo "__kernel_init size = ${SIZE} bytes"
           if [ -z "$SIZE" ] || [ "$SIZE" -lt 3000 ]; then
             echo "ERROR: __kernel_init size (${SIZE:-0}) is too small (< 3000); clang-18 crt1.o build failed!" >&2
