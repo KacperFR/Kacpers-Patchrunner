@@ -1,0 +1,110 @@
+name: Build PS5 14.23 Payload
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
+      LLVM_CONFIG: llvm-config-18
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies (clang-18 / lld-18)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang-18 \
+            lld-18 \
+            llvm-18 \
+            build-essential \
+            binutils \
+            python3 \
+            curl \
+            unzip \
+            git
+
+      - name: Install PS5 Payload SDK (v0.50 base for libc++ + HEAD source with clang-18 crt1.o)
+        run: |
+          set -euo pipefail
+          # Base release ZIP provides prebuilt libc++/libc++abi/libunwind
+          curl -fSL -o /tmp/ps5-payload-sdk.zip \
+            https://github.com/ps5-payload-dev/sdk/releases/latest/download/ps5-payload-sdk.zip
+          sudo mkdir -p /opt
+          sudo unzip -q -o /tmp/ps5-payload-sdk.zip -d /opt
+          sudo chown -R "$(id -u):$(id -g)" "$PS5_PAYLOAD_SDK"
+
+          # Overlay ps5-payload-dev/sdk HEAD compiled from source with clang-18 / lld-18
+          # (fixes the clang-22 crt1.o crash on PS5 firmware 14.23)
+          git clone --depth=1 https://github.com/ps5-payload-dev/sdk.git /tmp/ps5-sdk-src
+          echo "SDK HEAD commit: $(git -C /tmp/ps5-sdk-src rev-parse --short HEAD)"
+          make -C /tmp/ps5-sdk-src install \
+            DESTDIR="$PS5_PAYLOAD_SDK" \
+            LLVM_CONFIG="$LLVM_CONFIG"
+
+      - name: Verify crt1.o (__kernel_init size and compiler)
+        run: |
+          set -euo pipefail
+          CRT1="$PS5_PAYLOAD_SDK/target/lib/crt1.o"
+          readelf -s "$CRT1" | grep __kernel_init
+          readelf -p .comment "$CRT1" || true
+          SIZE=$(readelf -s "$CRT1" | awk '/__kernel_init/{print $3; exit}')
+          echo "__kernel_init size = ${SIZE} bytes"
+          if [ -z "$SIZE" ] || [ "$SIZE" -lt 3000 ]; then
+            echo "ERROR: __kernel_init size (${SIZE:-0}) is too small (< 3000); clang-18 crt1.o build failed!" >&2
+            exit 1
+          fi
+
+      - name: Build CheatRunner.elf
+        run: |
+          set -euo pipefail
+          make -j"$(nproc)" PS5_PAYLOAD_SDK="$PS5_PAYLOAD_SDK" LLVM_CONFIG="$LLVM_CONFIG"
+          ls -lh build-make/CheatRunner.elf build-make/payload/cr_getdata_payload.elf
+          readelf -h build-make/CheatRunner.elf
+          readelf -p .comment build-make/CheatRunner.elf || true
+          (cd build-make && sha256sum CheatRunner.elf > SHA256SUMS.txt)
+          cat build-make/SHA256SUMS.txt
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kacpers-Patchrunner-14.23
+          path: |
+            build-make/CheatRunner.elf
+            build-make/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Kacpers-Patchrunner ${{ github.ref_name }} (PS5 14.23)
+          generate_release_notes: true
+          body: |
+            PS5 firmware **14.23** port of [notmaj0r/CheatRunner](https://github.com/notmaj0r/CheatRunner) `v0.18.1`.
+
+            ### Build Details
+            - Built against `ps5-payload-dev/sdk` HEAD (includes `0x1423` kernel offsets and `KERNEL_OFFSET_VMSPACE_VM_PMAP = 0x2e8`).
+            - `crt1.o` compiled from SDK source with **clang-18 / lld-18** (per [0iy/ps5-14.23-build-guide](https://github.com/0iy/ps5-14.23-build-guide)) to avoid the `clang-22` silent pre-`main()` crash on 14.23.
+            - Tested on PS5 firmware **14.23** with [ElNino](https://github.com/BreadJS/elnino) + `elfldr`.
+
+            ### Usage
+            1. Jailbreak your 14.23 PS5 (e.g. with [ElNino](https://github.com/BreadJS/elnino)) so `elfldr` is listening on port `9021`.
+            2. Send `CheatRunner.elf` to `<PS5-IP>:9021`.
+            3. Open `http://<PS5-IP>:9999` in your browser to apply game patches (60 FPS / resolution / QoL) and manage autoload profiles.
+          files: |
+            build-make/CheatRunner.elf
+            build-make/SHA256SUMS.txt

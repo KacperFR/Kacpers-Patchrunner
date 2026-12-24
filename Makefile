@@ -9,7 +9,7 @@
 #   make SQLITE=0        # force-disable it
 #   PS5_PAYLOAD_SDK=/path/to/sdk make   # only used when /opt/ps5-payload-sdk is missing
 
-VERSION := 0.18.1
+VERSION := 0.18.1-14.23
 
 BUILD_DIR := build-make
 GENDIR    := $(BUILD_DIR)/gen
@@ -144,7 +144,9 @@ $(GENDIR)/cheatrunner_tile_pkg.h: $(PKG_SRC) | $(GENDIR)
 	  printf '/* dist/CheatRunner.pkg not present -- auto-install disabled */\n' > $@; \
 	fi
 
-# Dashboard sources live in src/web/; the .inc files are generated from them.
+# Dashboard sources live in src/web/; regenerate .inc files only when the
+# generator scripts exist (otherwise use the pre-generated src/dashboard_*.inc).
+ifneq ($(and $(wildcard tools/gen_dashboard_inc.py),$(wildcard tools/gen_i18n_js.py)),)
 src/dashboard_html.inc: src/web/index.html tools/gen_dashboard_inc.py
 	python3 tools/gen_dashboard_inc.py $< $@
 src/dashboard_css.inc: src/web/app.css tools/gen_dashboard_inc.py
@@ -155,6 +157,7 @@ $(GENDIR)/dashboard_bundle.js: src/web/qrcode.js $(GENDIR)/dashboard_i18n.js src
 	cat $^ > $@
 src/dashboard_js.inc: $(GENDIR)/dashboard_bundle.js tools/gen_dashboard_inc.py
 	python3 tools/gen_dashboard_inc.py $< $@
+endif
 
 $(GENDIR)/dashboard_%_gz.h: src/dashboard_%.inc tools/gen_gzip_header.py | $(GENDIR)
 	python3 tools/gen_gzip_header.py $< $@ g_dashboard_$*_gz
